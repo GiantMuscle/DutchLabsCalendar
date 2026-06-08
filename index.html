@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dutch Labs — June Knowledge Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E8533A;
+    --red-dark: #c4412a;
+    --black: #111111;
+    --surface: #1a1a1a;
+    --card: #222222;
+    --card-hover: #2a2a2a;
+    --card-open: #1f1a18;
+    --border: rgba(255,255,255,0.07);
+    --border-open: rgba(232,83,58,0.4);
+    --text: #f0ede8;
+    --muted: #888;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+  }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 0 0 4rem;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #0d0d0d;
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 200px;
+    background: radial-gradient(ellipse, rgba(232,83,58,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 8vw, 72px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    position: relative;
+  }
+  .logo .dutch { color: var(--red); }
+  .logo .labs  { color: var(--text); margin-left: 6px; }
+
+  .tagline {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  .month-badge {
+    display: inline-block;
+    margin-top: 20px;
+    background: var(--red);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 18px;
+    border-radius: 2px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Grid ── */
+  .calendar-wrap {
+    max-width: 900px;
+    margin: 2.5rem auto 0;
+    padding: 0 1.5rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 400px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .day-card:hover {
+    background: var(--card-hover);
+    border-color: rgba(232,83,58,0.5);
+    transform: translateY(-2px);
+  }
+  .day-card:active { transform: translateY(0); }
+  .day-card.opened {
+    background: var(--card-open);
+    border-color: var(--border-open);
+  }
+  .day-card.opened::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--red);
+    border-radius: 6px 6px 0 0;
+  }
+
+  .day-num {
+    font-family: var(--font-display);
+    font-size: clamp(20px, 4vw, 28px);
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1;
+  }
+  .day-card.opened .day-num { color: var(--red); }
+
+  .day-icon {
+    font-size: 12px;
+    margin-top: 4px;
+    color: var(--muted);
+  }
+  .day-card.opened .day-icon { color: var(--red); }
+
+  .lock-icon, .check-icon { width: 14px; height: 14px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.15s ease;
+  }
+  .modal-overlay.active { display: flex; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-box {
+    background: #1c1c1c;
+    border: 1px solid rgba(232,83,58,0.3);
+    border-radius: 10px;
+    padding: 2rem;
+    max-width: 480px;
+    width: 100%;
+    position: relative;
+    animation: slideUp 0.2s ease;
+  }
+  .modal-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--red);
+    border-radius: 10px 10px 0 0;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 16px;
+    transition: background 0.15s, color 0.15s;
+    line-height: 1;
+  }
+  .modal-close:hover { background: rgba(232,83,58,0.15); color: var(--red); }
+
+  .modal-date {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+
+  .modal-divider {
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 16px;
+  }
+
+  .modal-text {
+    font-size: 15px;
+    color: #bbb;
+    line-height: 1.75;
+  }
+
+  .modal-footer {
+    margin-top: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  /* ── Counter ── */
+  .counter {
+    text-align: center;
+    margin-top: 2rem;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .counter span { color: var(--red); }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    margin-top: 3rem;
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 1px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="dutch">DUTCH</span><span class="labs">LABS</span>
+  </div>
+  <div class="tagline">Knowledge is the real compound</div>
+  <div><span class="month-badge">June 2025</span></div>
+  <div class="subtitle">Click each day to unlock its anecdote</div>
+</header>
+
+<div class="calendar-wrap">
+  <div class="grid" id="grid"></div>
+  <div class="counter">Unlocked: <span id="count">0</span> / 30</div>
+</div>
+
+<footer>Dutch Labs &nbsp;·&nbsp; Educational Content Only</footer>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="handleOverlayClick(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+    <div class="modal-date" id="modal-date"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-divider"></div>
+    <div class="modal-text" id="modal-text"></div>
+    <div class="modal-footer">Dutch Labs · June Knowledge Calendar</div>
+  </div>
+</div>
+
+<script>
+const data = [
+  { title: "The Testosterone Origin", text: "Testosterone was first isolated in 1935 by three independent research teams — Butenandt, Ruzicka, and David — who worked in a race to be the first. Butenandt and Ruzicka later shared the Nobel Prize in Chemistry in 1939 for related steroid chemistry work." },
+  { title: "The Doping Pioneer", text: "The first recorded use of anabolic steroids in competitive sport dates to the 1954 World Weightlifting Championships in Vienna, where Soviet athletes dominated. Team physician John Ziegler learned of their testosterone injections and later developed Dianabol (methandrostenolone) for American lifters." },
+  { title: "Dianabol's Inventor", text: "John Ziegler, the American physician who helped create Dianabol with CIBA, later deeply regretted his involvement. He spent his final years advocating against steroid use after witnessing the health damage caused to athletes who abused the drug he helped popularize." },
+  { title: "Cortisol: The Catabolic Twin", text: "Cortisol and testosterone are in constant opposition inside the body. During intense training, cortisol spikes to break down muscle for fuel — one reason anabolic steroids were originally researched as a way to counteract excessive cortisol in patients with severe burns or wasting diseases." },
+  { title: "The First Anti-Doping Test", text: "The first Olympic doping test using radioimmunoassay (RIA) to detect anabolic steroids was implemented at the 1976 Montreal Games. Eight athletes were disqualified — all for anabolic steroids, marking the start of a new era in sports anti-doping enforcement." },
+  { title: "Cholesterol: Steroid Blueprint", text: "All steroid hormones — testosterone, estrogen, cortisol — are synthesized from cholesterol. This is why extremely low-fat diets can suppress natural hormone production. The carbon backbone of cholesterol forms the signature four-ring sterane structure common to all steroids." },
+  { title: "Nandrolone & Regeneration", text: "Nandrolone (Deca-Durabolin) was originally developed in 1962 to treat anemia, osteoporosis, and muscle-wasting diseases. Its collagen synthesis properties made it popular among athletes for joint recovery, long before it became controversial in sport." },
+  { title: "Aromatization Explained", text: "Aromatization is the enzymatic conversion of androgens into estrogens — a process that happens naturally in all men and women. In a steroid cycle, this can accelerate dramatically, which is why aromatase inhibitors (AIs) like anastrozole became a key part of harm-reduction protocols." },
+  { title: "SARMs: The Modern Quest", text: "SARMs (Selective Androgen Receptor Modulators) were developed in the 1990s with the goal of providing anabolic benefits to muscle and bone without androgenic side effects to prostate and skin. As of today, no SARM has received full FDA approval for human use." },
+  { title: "The Half-Life Concept", text: "The 'half-life' of a steroid determines dosing frequency. Testosterone propionate has a half-life of ~2 days; testosterone enanthate ~5 days; testosterone undecanoate (Nebido) ~20 days. Esterification of testosterone molecules is what controls how quickly the compound releases in the body." },
+  { title: "Ben Johnson's Gold", text: "At the 1988 Seoul Olympics, Ben Johnson set a world record in the 100m sprint — then lost his gold medal two days later after testing positive for stanozolol. The scandal triggered a global overhaul of anti-doping regulations and cemented steroids as a central controversy in sport." },
+  { title: "DHT: The Potent Androgen", text: "Dihydrotestosterone (DHT) is 3–5x more potent than testosterone at the androgen receptor. It is responsible for male pattern baldness and prostate growth. Finasteride blocks the 5-alpha reductase enzyme that converts testosterone to DHT — a key tool in androgenic side effect management." },
+  { title: "The WADA Creation", text: "The World Anti-Doping Agency (WADA) was founded in 1999, partly in response to the 1998 Tour de France scandal where systematic EPO and steroid use was exposed in several teams. Before WADA, anti-doping was fragmented across individual sports federations with inconsistent enforcement." },
+  { title: "Winstrol in Horse Racing", text: "Stanozolol (Winstrol) is one of the few anabolic steroids widely used in veterinary medicine, particularly in horse racing to build muscle and increase red blood cell production. Several high-profile racehorses have been disqualified due to positive stanozolol tests." },
+  { title: "Peptides vs Steroids", text: "Growth hormone peptides (like GHRP-6 or Ipamorelin) stimulate the pituitary to release natural GH — unlike synthetic HGH injections which are exogenous. Peptides work at a signaling level and are technically not steroids, but are often used alongside AAS in performance protocols." },
+  { title: "Androgen Receptor Binding", text: "Not all steroids bind the androgen receptor with equal affinity. Trenbolone acetate has an androgen receptor binding affinity roughly 3–5x greater than testosterone itself. This is why trenbolone produces dramatic body recomposition effects at relatively lower doses compared to other androgens." },
+  { title: "The Liver & Oral Steroids", text: "C17-alpha alkylation is a chemical modification that makes oral steroids survive first-pass liver metabolism. Without it, liver enzymes would destroy the compound before it reaches systemic circulation. However, this modification also explains the hepatotoxicity risk of oral AAS like Anadrol or Dianabol." },
+  { title: "EPO: Not a Steroid", text: "Erythropoietin (EPO) is frequently mentioned alongside steroids in doping discussions, but it is not a steroid — it is a glycoprotein hormone that stimulates red blood cell production. Its abuse in endurance sports like cycling has been linked to a cluster of deaths among cyclists in the late 1980s and 1990s." },
+  { title: "Women & Virilization", text: "Women have naturally occurring testosterone at roughly 5–10% of male levels. When women use anabolic steroids, virilization effects — voice deepening, clitoral enlargement, facial hair — can occur and some may be permanent. This makes compound selection and dosing far more critical for female athletes." },
+  { title: "The Estrogen Paradox", text: "Estrogen is often seen as an enemy in male bodybuilding circles, but it is essential for male bone density, cardiovascular health, libido, and even nitrogen retention in muscle. Overly aggressive estrogen suppression with AIs can cause joint pain, low libido, and negative lipid changes." },
+  { title: "The Cattle Connection", text: "Zeranol and trenbolone acetate implants are legally used in US cattle farming to promote lean muscle growth and feed efficiency. The EU banned hormone-treated beef imports since 1989, sparking a long trade dispute with the US. The same trenbolone compound appears in some human performance protocols." },
+  { title: "IGF-1: The Anabolic Signal", text: "Insulin-like Growth Factor 1 (IGF-1) is the primary downstream mediator of growth hormone's anabolic effects. When HGH binds liver receptors, IGF-1 is released into circulation and drives muscle cell hypertrophy and satellite cell activation. Many AAS also upregulate IGF-1 production indirectly." },
+  { title: "The HPTA Suppression", text: "All exogenous androgens suppress the Hypothalamic-Pituitary-Testicular Axis (HPTA). When the brain detects sufficient androgens, it stops signaling the testes to produce testosterone. Recovery of this axis after a cycle — often with SERMs like Clomid or Nolvadex — can take weeks to months." },
+  { title: "Insulin: The Dangerous Addition", text: "Insulin is used by some bodybuilders for its powerful nutrient partitioning effects, but it is the most dangerous compound in that context. Unlike most performance drugs, insulin errors can cause severe hypoglycemia within minutes, and several bodybuilder deaths have been attributed to insulin misuse." },
+  { title: "The Blood Test Window", text: "Testosterone esters can be detected in urine for varying windows: propionate ~2 weeks, enanthate/cypionate ~3 months, undecanoate up to 6 months. Nandrolone can leave traces for over a year in some individuals due to storage in adipose tissue — a fact that has cost many athletes their careers." },
+  { title: "Steroid Receptors Everywhere", text: "Androgen receptors are not only in muscle tissue. They are found in the brain, skin, prostate, heart, and bone. This widespread distribution explains why AAS affect mood, libido, aggression, and cardiovascular structure — not just muscle hypertrophy." },
+  { title: "The First Synthetic Estrogen", text: "Diethylstilbestrol (DES) was the first synthetic estrogen, created in 1938. It was prescribed to millions of pregnant women to prevent miscarriage before studies showed it caused cancer in daughters born to mothers who took it. Its history is a landmark case in drug safety regulation." },
+  { title: "Trenbolone's Veterinary Roots", text: "Trenbolone was developed in the 1960s as a veterinary drug under the brand name Finajet. It was withdrawn from the market in the 1980s but the compound resurfaced in bodybuilding subcultures through underground labs and DIY conversion of cattle implant pellets — a now infamous practice." },
+  { title: "Peptide Bonds vs Steroid Rings", text: "Steroids are lipid molecules with a characteristic four-fused-ring carbon structure. Peptide hormones (like insulin or HGH) are chains of amino acids linked by peptide bonds. This structural difference is why steroids can be taken orally (with modifications) while most peptide hormones must be injected — stomach acid degrades peptide bonds before absorption." },
+  { title: "The Future: Gene Doping", text: "The World Anti-Doping Agency has listed gene doping on its prohibited list since 2003 — before it was technically possible. Scientists predict that delivering myostatin inhibitor genes or IGF-1 genes directly into muscle tissue could produce effects far beyond any traditional steroid, with no detectable metabolites in current tests." },
+];
+
+const opened = JSON.parse(localStorage.getItem('dl_june_opened') || '[]');
+const openedSet = new Set(opened);
+
+function save() {
+  localStorage.setItem('dl_june_opened', JSON.stringify([...openedSet]));
+}
+
+function updateCounter() {
+  document.getElementById('count').textContent = openedSet.size;
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const isOpen = openedSet.has(i);
+    const card = document.createElement('div');
+    card.className = 'day-card' + (isOpen ? ' opened' : '');
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', `June ${i+1}`);
+    card.innerHTML = `
+      <div class="day-num">${i + 1}</div>
+      <div class="day-icon">
+        ${isOpen
+          ? '<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#E8533A" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '<svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+        }
+      </div>`;
+    card.onclick = () => openModal(i);
+    grid.appendChild(card);
+  }
+  updateCounter();
+}
+
+function openModal(i) {
+  openedSet.add(i);
+  save();
+  render();
+  const item = data[i];
+  document.getElementById('modal-date').textContent = `June ${i + 1}`;
+  document.getElementById('modal-title').textContent = item.title;
+  document.getElementById('modal-text').textContent = item.text;
+  document.getElementById('modal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+render();
+</script>
+</body>
+</html>
